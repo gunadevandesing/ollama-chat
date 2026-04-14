@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A beautiful ChatGPT-like interface for chatting with your local Ollama models." />
+  <title>Ollama Chat — Local AI Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar open">
+    <div class="sidebar-header">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+          </svg>
+        </div>
+        <span class="logo-text">Ollama Chat</span>
+      </div>
+      <button id="toggle-sidebar" class="icon-btn" title="Toggle sidebar" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sidebar-actions">
+      <button id="new-chat-btn" class="new-chat-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        New Chat
+      </button>
+    </div>
+
+    <!-- Model Selector -->
+    <div class="model-section">
+      <div class="section-label">Model</div>
+      <div class="model-selector-wrap">
+        <button id="model-selector-btn" class="model-selector-btn" aria-haspopup="listbox" aria-expanded="false">
+          <div class="model-selector-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8M12 17v4"/>
+            </svg>
+          </div>
+          <span id="selected-model-name">Loading models...</span>
+          <div class="selector-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </div>
+        </button>
+        <div id="model-dropdown" class="model-dropdown" role="listbox" aria-label="Available models">
+          <div class="dropdown-loading">
+            <div class="spinner"></div>
+            <span>Fetching models…</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chat History -->
+    <div class="section-label" style="margin-top:16px">History</div>
+    <nav id="chat-history" class="chat-history" aria-label="Chat history">
+      <div class="history-empty">No conversations yet</div>
+    </nav>
+
+    <!-- Settings / Info -->
+    <div class="sidebar-footer">
+      <div id="connection-status" class="connection-status">
+        <div class="status-dot disconnected"></div>
+        <span>Checking Ollama…</span>
+      </div>
+      <button id="settings-btn" class="icon-btn settings-btn" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="settings-title">Settings</h2>
+        <button id="close-settings" class="icon-btn" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-group">
+          <label for="ollama-base-url">Ollama Base URL</label>
+          <input id="ollama-base-url" type="url" class="setting-input" value="http://localhost:11434" placeholder="http://localhost:11434" />
+        </div>
+        <div class="setting-group">
+          <label for="system-prompt">System Prompt</label>
+          <textarea id="system-prompt" class="setting-input setting-textarea" placeholder="You are a helpful assistant...">You are a helpful, harmless, and honest AI assistant.</textarea>
+        </div>
+        <div class="setting-group">
+          <label for="max-tokens">Max Tokens <span id="max-tokens-val">2048</span></label>
+          <input id="max-tokens" type="range" class="setting-range" min="256" max="8192" step="256" value="2048" />
+        </div>
+        <div class="setting-group">
+          <label for="temperature">Temperature <span id="temperature-val">0.7</span></label>
+          <input id="temperature" type="range" class="setting-range" min="0" max="2" step="0.1" value="0.7" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="save-settings" class="save-btn">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Chat Area -->
+  <main class="chat-area">
+    <!-- Top Bar -->
+    <header class="chat-header">
+      <button id="sidebar-toggle-mobile" class="icon-btn sidebar-toggle-mobile" aria-label="Toggle sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+      <div class="chat-title-wrap">
+        <h1 id="chat-title" class="chat-title">New Chat</h1>
+        <div id="header-model-badge" class="model-badge"></div>
+      </div>
+      <button id="clear-chat-btn" class="icon-btn clear-btn" title="Clear chat" aria-label="Clear chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+          <path d="M10 11v6M14 11v6"/>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Welcome Screen -->
+    <div id="welcome-screen" class="welcome-screen">
+      <div class="welcome-content">
+        <div class="welcome-orb"></div>
+        <h2 class="welcome-title">Local AI Studio</h2>
+        <p class="welcome-subtitle">Chat privately with your local Ollama models. No data leaves your machine.</p>
+        <div id="welcome-model-name" class="welcome-model-tag">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8M12 17v4"/>
+          </svg>
+          <span>Select a model to begin</span>
+        </div>
+        <div class="welcome-suggestions">
+          <button class="suggestion-chip" data-prompt="Explain quantum computing in simple terms">Explain quantum computing</button>
+          <button class="suggestion-chip" data-prompt="Write a Python function to reverse a linked list">Reverse linked list in Python</button>
+          <button class="suggestion-chip" data-prompt="What are the best practices for REST API design?">REST API best practices</button>
+          <button class="suggestion-chip" data-prompt="Summarize the main ideas of stoic philosophy">Stoic philosophy summary</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div id="messages-container" class="messages-container hidden">
+      <div id="messages-list" class="messages-list"></div>
+    </div>
+
+    <!-- Input Area -->
+    <div class="input-area">
+      <div class="input-wrapper">
+        <textarea
+          id="message-input"
+          class="message-input"
+          placeholder="Message your Ollama model… (Shift+Enter for new line)"
+          rows="1"
+          aria-label="Message input"
+        ></textarea>
+        <div class="input-controls">
+          <span id="char-count" class="char-count"></span>
+          <button id="send-btn" class="send-btn" disabled aria-label="Send message">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <p class="input-hint">Ollama models can make mistakes. Verify important information.</p>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
